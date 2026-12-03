@@ -1,0 +1,7 @@
+{
+  "id": "workspace-dashboard",
+  "name": "워크스페이스 대시보드",
+  "requirements": {
+    "paseo": ">=0.18.2"
+  }
+}
