@@ -7,7 +7,17 @@ import type {
 import type { Group, PluginHostSummary } from "@getpaseo/plugin/client";
 import { strings } from "./strings";
 
-export type ColorToken = keyof PluginTheme["colors"];
+export type StatusAppearance = {
+  color: keyof PluginTheme["colors"];
+  icon?: string;
+};
+
+export type StatusSurface = "surface0" | "surface1" | "surface2";
+
+const warningAppearance = { color: "statusWarning", icon: "TriangleAlert" } satisfies StatusAppearance;
+const errorAppearance = { color: "statusDanger", icon: "CircleX" } satisfies StatusAppearance;
+const runningAppearance = { color: "accent", icon: "Play" } satisfies StatusAppearance;
+const attentionAppearance = { color: "foreground", icon: "Eye" } satisfies StatusAppearance;
 
 /** Workspace indicators in display priority: summary chips, card order. */
 export const WORKSPACE_INDICATORS: readonly WorkspaceIndicator[] = [
@@ -18,12 +28,12 @@ export const WORKSPACE_INDICATORS: readonly WorkspaceIndicator[] = [
   "done",
 ];
 
-export const WORKSPACE_STATUS: Record<WorkspaceIndicator, { label: string; color: ColorToken }> = {
-  needs_input: { label: strings.workspaceStatus.needs_input, color: "statusWarning" },
-  failed: { label: strings.workspaceStatus.failed, color: "statusDanger" },
-  running: { label: strings.workspaceStatus.running, color: "accent" },
-  attention: { label: strings.workspaceStatus.attention, color: "statusSuccess" },
-  done: { label: strings.workspaceStatus.done, color: "foregroundMuted" },
+export const WORKSPACE_STATUS: Record<WorkspaceIndicator, StatusAppearance & { label: string }> = {
+  needs_input: { label: strings.workspaceStatus.needs_input, ...warningAppearance },
+  failed: { label: strings.workspaceStatus.failed, ...errorAppearance },
+  running: { label: strings.workspaceStatus.running, ...runningAppearance },
+  attention: { label: strings.workspaceStatus.attention, ...attentionAppearance },
+  done: { label: strings.workspaceStatus.done, color: "statusSuccess", icon: "Check" },
 };
 
 const INDICATOR_RANK: Record<WorkspaceIndicator, number> = {
@@ -59,15 +69,79 @@ export function classifySession(agent: SessionFields): SessionStatusKey {
   return agent.status;
 }
 
-export const SESSION_STATUS_COLOR: Record<SessionStatusKey, ColorToken> = {
-  permission: "statusWarning",
-  error: "statusDanger",
-  running: "accent",
-  background: "accent",
-  attention: "statusSuccess",
-  idle: "foregroundMuted",
-  closed: "foregroundMuted",
+export const SESSION_STATUS: Record<SessionStatusKey, StatusAppearance> = {
+  permission: warningAppearance,
+  error: errorAppearance,
+  running: runningAppearance,
+  background: { color: "accent" },
+  attention: attentionAppearance,
+  idle: { color: "foregroundMuted", icon: "Clock" },
+  closed: { color: "foregroundMuted" },
 };
+
+type Rgb = { red: number; green: number; blue: number };
+type Rgba = Rgb & { alpha: number };
+
+// Paseo theme colors accept RGB, RRGGBB, or RRGGBBAA hex values.
+function parseThemeColor(value: string): Rgba | undefined {
+  if (!/^#(?:[\da-f]{3}|[\da-f]{6}|[\da-f]{8})$/i.test(value)) return undefined;
+
+  const hex = value.length === 4 ? value.slice(1).replace(/./g, "$&$&") : value.slice(1);
+  return {
+    red: Number.parseInt(hex.slice(0, 2), 16) / 255,
+    green: Number.parseInt(hex.slice(2, 4), 16) / 255,
+    blue: Number.parseInt(hex.slice(4, 6), 16) / 255,
+    alpha: hex.length === 8 ? Number.parseInt(hex.slice(6, 8), 16) / 255 : 1,
+  };
+}
+
+function composite(overlay: Rgba, base: Rgb): Rgb {
+  const { alpha } = overlay;
+  return {
+    red: overlay.red * alpha + base.red * (1 - alpha),
+    green: overlay.green * alpha + base.green * (1 - alpha),
+    blue: overlay.blue * alpha + base.blue * (1 - alpha),
+  };
+}
+
+function luminance({ red, green, blue }: Rgb): number {
+  const linearize = (channel: number) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  return 0.2126 * linearize(red) + 0.7152 * linearize(green) + 0.0722 * linearize(blue);
+}
+
+export function statusColors(
+  theme: PluginTheme,
+  appearance: StatusAppearance,
+  backgroundLayers: readonly StatusSurface[],
+): { marker: string; label: string } {
+  const { colors } = theme;
+  const foreground = colors.foreground;
+  const color = colors[appearance.color];
+  const fallback = { marker: foreground, label: foreground };
+  if (color === foreground) return fallback;
+
+  const marker = parseThemeColor(color);
+  let background: Rgb | undefined;
+  for (const layer of backgroundLayers) {
+    const parsed = parseThemeColor(colors[layer]);
+    if (!parsed) background = undefined;
+    else if (parsed.alpha === 1) background = parsed;
+    else if (background) background = composite(parsed, background);
+  }
+  // Without an opaque layer, the host's underlying color is unknown to the plugin.
+  if (!marker || !background) return fallback;
+
+  const markerLuminance = luminance(composite(marker, background));
+  const backgroundLuminance = luminance(background);
+  const contrast =
+    (Math.max(markerLuminance, backgroundLuminance) + 0.05) /
+    (Math.min(markerLuminance, backgroundLuminance) + 0.05);
+  return {
+    marker: contrast >= 3 ? color : foreground,
+    label: !appearance.icon && contrast >= 4.5 ? color : foreground,
+  };
+}
 
 export function sessionStatusLabel(key: SessionStatusKey, backgroundCount: number): string {
   return key === "background"

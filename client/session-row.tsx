@@ -4,7 +4,8 @@ import { useAgent } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
-import { classifySession, SESSION_STATUS_COLOR, sessionStatusLabel } from "./status";
+import { classifySession, SESSION_STATUS, sessionStatusLabel } from "./status";
+import { StatusLabel } from "./status-label";
 import { strings } from "./strings";
 import { RelativeTime } from "./time";
 
@@ -31,12 +32,9 @@ function createStyles(theme: PluginTheme) {
     branch: { width: INDENT, paddingTop: 2 },
     body: { flex: 1, minWidth: 0, gap: 2 },
     line: { flexDirection: "row", alignItems: "center", gap: 8 },
-    title: { flex: 1, color: theme.colors.foreground, fontSize: 13, lineHeight: 18 },
+    title: { flex: 1, minWidth: 0, color: theme.colors.foreground, fontSize: 13, lineHeight: 18 },
     meta: { flex: 1, color: theme.colors.foregroundMuted, fontSize: 11, lineHeight: 16 },
     time: { color: theme.colors.foregroundMuted, fontSize: 11, lineHeight: 16 },
-    status: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
-    dot: { width: 6, height: 6, borderRadius: 3 },
-    statusText: { fontSize: 11, lineHeight: 16 },
   } as const;
 }
 
@@ -56,12 +54,11 @@ export function SessionRow({
   if (!session) return null;
 
   const statusLabel = sessionStatusLabel(session.status, session.backgroundCount);
-  const statusColor = theme.colors[SESSION_STATUS_COLOR[session.status]];
   const meta = session.model ? `${session.provider} · ${session.model}` : session.provider;
   const indentDepth = Math.min(depth, MAX_INDENT_DEPTH);
   const indent = { paddingLeft: ROW_PADDING + Math.max(0, indentDepth - 1) * INDENT };
 
-  const content = (
+  const renderContent = (pressed = false) => (
     <>
       {depth > 0 ? (
         <View style={styles.branch}>
@@ -73,12 +70,13 @@ export function SessionRow({
           <Text numberOfLines={1} style={styles.title}>
             {session.title}
           </Text>
-          <View style={styles.status}>
-            <View style={[styles.dot, { backgroundColor: statusColor }]} />
-            <Text numberOfLines={1} style={[styles.statusText, { color: statusColor }]}>
-              {statusLabel}
-            </Text>
-          </View>
+          <StatusLabel
+            label={statusLabel}
+            appearance={SESSION_STATUS[session.status]}
+            theme={theme}
+            backgroundLayers={pressed ? ["surface0", "surface1", "surface2"] : ["surface0", "surface1"]}
+            small
+          />
         </View>
         <View style={styles.line}>
           <Text numberOfLines={1} style={styles.meta}>
@@ -97,7 +95,7 @@ export function SessionRow({
         accessibilityLabel={strings.sessionLabel(session.title, statusLabel)}
         style={[styles.row, indent]}
       >
-        {content}
+        {renderContent()}
       </View>
     );
   }
@@ -108,7 +106,7 @@ export function SessionRow({
       onPress={() => navigation.openAgent({ agentId: reference.id, serverId: reference.hostId })}
       style={({ pressed }) => [styles.row, indent, pressed ? styles.pressed : null]}
     >
-      {content}
+      {({ pressed }) => renderContent(pressed)}
     </Pressable>
   );
 }

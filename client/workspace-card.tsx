@@ -11,6 +11,7 @@ import {
   workspaceElapsedSince,
   workspaceTitle,
 } from "./status";
+import { StatusLabel } from "./status-label";
 import { strings } from "./strings";
 import { RelativeTime } from "./time";
 
@@ -89,14 +90,13 @@ function createStyles(theme: PluginTheme, compact: boolean) {
     titleLine: { flexDirection: "row", alignItems: "center", gap: 8 },
     title: {
       flex: 1,
+      minWidth: 0,
       color: theme.colors.foreground,
       fontSize: 14,
       lineHeight: 20,
       fontWeight: "600",
     },
     status: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
-    dot: { width: 8, height: 8, borderRadius: 4 },
-    statusText: { fontSize: 12, lineHeight: 16 },
     muted: { color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16 },
     detailLine: { flexDirection: "row", alignItems: "center", gap: 8 },
     branch: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1, minWidth: 0 },
@@ -145,20 +145,21 @@ export function WorkspaceCard({
   if (!workspace) return null;
 
   const status = WORKSPACE_STATUS[workspace.indicator];
-  const statusColor = theme.colors[status.color];
   const hasDiff = workspace.additions > 0 || workspace.deletions > 0;
 
-  const header = (
+  const renderHeader = (pressed = false) => (
     <>
       <View style={styles.titleLine}>
         <Text numberOfLines={1} style={styles.title}>
           {workspace.title}
         </Text>
         <View style={styles.status}>
-          <View style={[styles.dot, { backgroundColor: statusColor }]} />
-          <Text numberOfLines={1} style={[styles.statusText, { color: statusColor }]}>
-            {status.label}
-          </Text>
+          <StatusLabel
+            label={status.label}
+            appearance={status}
+            theme={theme}
+            backgroundLayers={pressed ? ["surface0", "surface1", "surface2"] : ["surface0", "surface1"]}
+          />
           {workspace.elapsedSince ? (
             <>
               <Text style={styles.muted}>·</Text>
@@ -204,10 +205,10 @@ export function WorkspaceCard({
           }
           style={({ pressed }) => [styles.header, pressed ? styles.pressed : null]}
         >
-          {header}
+          {({ pressed }) => renderHeader(pressed)}
         </Pressable>
       ) : (
-        <View style={styles.header}>{header}</View>
+        <View style={styles.header}>{renderHeader()}</View>
       )}
       {/* The plugin API does not say when the agent list is still loading, so zero rows asserts nothing. */}
       {sessions.length > 0 ? (

@@ -1,7 +1,8 @@
 import type { PluginTheme, WorkspaceIndicator } from "@getpaseo/plugin";
 import { useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
-import { WORKSPACE_INDICATORS, WORKSPACE_STATUS } from "./status";
+import { WORKSPACE_INDICATORS, WORKSPACE_STATUS, type StatusAppearance } from "./status";
+import { StatusLabel } from "./status-label";
 import { strings } from "./strings";
 
 function createStyles(theme: PluginTheme, compact: boolean) {
@@ -19,7 +20,6 @@ function createStyles(theme: PluginTheme, compact: boolean) {
       backgroundColor: theme.colors.surface1,
     },
     selected: { borderColor: theme.colors.accent, backgroundColor: theme.colors.surface2 },
-    dot: { width: 8, height: 8, borderRadius: 4 },
     label: { color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16 },
     count: { color: theme.colors.foreground, fontSize: 12, lineHeight: 16, fontWeight: "600" },
   } as const;
@@ -30,17 +30,19 @@ type Styles = ReturnType<typeof createStyles>;
 function Chip({
   label,
   count,
-  color,
+  status,
   selected,
   onPress,
   styles,
+  theme,
 }: {
   label: string;
   count: number;
-  color: string | null;
+  status?: StatusAppearance;
   selected: boolean;
   onPress: () => void;
   styles: Styles;
+  theme: PluginTheme;
 }) {
   return (
     <Pressable
@@ -50,8 +52,16 @@ function Chip({
       onPress={onPress}
       style={[styles.chip, selected ? styles.selected : null]}
     >
-      {color ? <View style={[styles.dot, { backgroundColor: color }]} /> : null}
-      <Text style={styles.label}>{label}</Text>
+      {status ? (
+        <StatusLabel
+          label={label}
+          appearance={status}
+          theme={theme}
+          backgroundLayers={["surface0", selected ? "surface2" : "surface1"]}
+        />
+      ) : (
+        <Text style={styles.label}>{label}</Text>
+      )}
       <Text style={styles.count}>{count}</Text>
     </Pressable>
   );
@@ -78,20 +88,21 @@ export function SummaryBar({
       <Chip
         label={strings.filterAll}
         count={total}
-        color={null}
         selected={filter === null}
         onPress={() => onFilterChange(null)}
         styles={styles}
+        theme={theme}
       />
       {WORKSPACE_INDICATORS.map((indicator) => (
         <Chip
           key={indicator}
           label={WORKSPACE_STATUS[indicator].label}
           count={counts[indicator]}
-          color={theme.colors[WORKSPACE_STATUS[indicator].color]}
+          status={WORKSPACE_STATUS[indicator]}
           selected={filter === indicator}
           onPress={() => onFilterChange(filter === indicator ? null : indicator)}
           styles={styles}
+          theme={theme}
         />
       ))}
     </View>
