@@ -1,9 +1,9 @@
 import type { WorkspaceIndicator } from "@getpaseo/plugin";
 
 export const strings = {
-  dashboardTitle: "Mac mini 작업 대시보드",
-  sidebarTitle: "Mac mini 작업 대시보드",
-  openDashboard: "Mac mini 작업 대시보드 열기",
+  dashboardTitle: "작업 대시보드",
+  sidebarTitle: "작업 대시보드",
+  openDashboard: "작업 대시보드 열기",
 
   workspaceStatus: {
     needs_input: "입력 필요",
