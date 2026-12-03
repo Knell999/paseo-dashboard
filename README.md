@@ -15,6 +15,33 @@ paseo plugin ls workspace-dashboard
 
 목록에서 `workspace-dashboard`의 상태가 `running`이면 Paseo 앱에서 대시보드를 열 수 있습니다.
 
+## 업데이트
+
+플러그인을 사용하는 각 Paseo 데몬 호스트에서 등록된 설치 방식과 경로를 확인합니다.
+
+```bash
+paseo plugin ls workspace-dashboard --json
+```
+
+`installation.identity.kind`가 `directory`이면, `path`에 표시된 설치 디렉터리가 Git 복제본을 가리키는지 확인합니다. 아래 경로를 실제 `path` 값으로 바꾸고, 해당 복제본에서 `main`을 체크아웃한 상태로 실행합니다.
+
+```bash
+git -C "/path/to/registered/plugin" pull --ff-only origin main &&
+  paseo plugin reload workspace-dashboard
+```
+
+`installation.identity.kind`가 `git`이면 Paseo가 관리하는 설치본을 업데이트합니다. 명령이 보여 주는 대상 커밋을 확인하고 승인합니다.
+
+```bash
+paseo plugin update workspace-dashboard
+```
+
+업데이트 후 `paseo plugin ls workspace-dashboard`에서 상태가 `running`인지 확인하고 **작업 대시보드**를 다시 엽니다.
+
+### `Plugin manifest is missing` 오류
+
+`git pull`이 `Already up to date`를 출력해도 Paseo가 등록한 경로와 업데이트한 복제본은 서로 다를 수 있습니다. `paseo plugin ls workspace-dashboard --json`의 `path`와 오류 메시지에 나온 경로를 확인합니다. `directory` 설치에서 등록 경로에 `paseo-plugin.json`이 없다면, 폴더가 옮겨졌거나 심볼릭 링크가 끊어졌는지 확인합니다. 등록 경로가 매니페스트를 포함한 복제본을 가리키도록 복구한 다음 `paseo plugin reload workspace-dashboard`를 다시 실행합니다.
+
 ## 사용 방법
 
 1. Paseo 사이드바 상단의 **작업 대시보드**를 누르거나, Command Center에서 **작업 대시보드 열기**를 실행합니다.
