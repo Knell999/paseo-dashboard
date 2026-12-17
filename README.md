@@ -4,7 +4,21 @@ Paseo에서 선택한 호스트의 워크스페이스와 에이전트 세션 상
 
 ## 설치
 
-Paseo 앱과 데몬 모두 **0.18.2 이상**이어야 합니다. 대상 호스트의 Paseo 설정에서 플러그인이 활성화되어 있어야 합니다.
+Paseo 앱과 데몬 모두 **0.18.2 이상**이어야 합니다. 설치할 호스트의 **Settings → Plugins**에서 **Enable plugins**를 켜세요.
+
+### GitHub에서 설치
+
+Paseo 앱의 **Settings → Plugins → Plugin source**에 `git:Knell999/paseo-dashboard`를 붙여넣고 **Install plugin**을 누릅니다.
+
+터미널에서 설치하려면 다음 명령을 실행합니다.
+
+```bash
+paseo plugin install git:Knell999/paseo-dashboard
+```
+
+설치가 끝나면 Paseo 사이드바에서 **작업 대시보드**를 엽니다.
+
+### 로컬 폴더에서 설치
 
 저장소를 Paseo 데몬이 실행되는 머신에 내려받은 뒤, `paseo-plugin.json`이 있는 폴더에서 실행합니다.
 
